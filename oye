@@ -1,0 +1,177 @@
+```lua
+-- Improved Chams with GUI config and Bunnyhop
+-- LocalScript in StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local StarterGui = game:GetService("StarterGui")
+
+-- GUI Setup
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+ScreenGui.Name = "ChamsConfig"
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 200, 0, 300)
+Frame.Position = UDim2.new(0.5, -100, 0.5, -150)
+Frame.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+Frame.Parent = ScreenGui
+
+local Title = Instance.new("TextLabel")
+Title.Text = "Chams Config"
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.Parent = Frame
+
+-- Color Pickers (simple textboxes for RGB)
+local FillColorLabel = Instance.new("TextLabel")
+FillColorLabel.Text = "Fill Color (R,G,B)"
+FillColorLabel.Size = UDim2.new(1, 0, 0, 20)
+FillColorLabel.Position = UDim2.new(0, 0, 0, 30)
+FillColorLabel.Parent = Frame
+
+local FillColorInput = Instance.new("TextBox")
+FillColorInput.Size = UDim2.new(1, 0, 0, 20)
+FillColorInput.Position = UDim2.new(0, 0, 0, 50)
+FillColorInput.Text = "255,0,0"
+FillColorInput.Parent = Frame
+
+local OutlineColorLabel = Instance.new("TextLabel")
+OutlineColorLabel.Text = "Outline Color (R,G,B)"
+OutlineColorLabel.Size = UDim2.new(1, 0, 0, 20)
+OutlineColorLabel.Position = UDim2.new(0, 0, 0, 70)
+OutlineColorLabel.Parent = Frame
+
+local OutlineColorInput = Instance.new("TextBox")
+OutlineColorInput.Size = UDim2.new(1, 0, 0, 20)
+OutlineColorInput.Position = UDim2.new(0, 0, 0, 90)
+OutlineColorInput.Text = "0,255,0"
+OutlineColorInput.Parent = Frame
+
+-- Transparencies (textboxes 0-1)
+local FillTransLabel = Instance.new("TextLabel")
+FillTransLabel.Text = "Fill Transparency (0-1)"
+FillTransLabel.Size = UDim2.new(1, 0, 0, 20)
+FillTransLabel.Position = UDim2.new(0, 0, 0, 110)
+FillTransLabel.Parent = Frame
+
+local FillTransInput = Instance.new("TextBox")
+FillTransInput.Size = UDim2.new(1, 0, 0, 20)
+FillTransInput.Position = UDim2.new(0, 0, 0, 130)
+FillTransInput.Text = "0.5"
+FillTransInput.Parent = Frame
+
+local OutlineTransLabel = Instance.new("TextLabel")
+OutlineTransLabel.Text = "Outline Transparency (0-1)"
+OutlineTransLabel.Size = UDim2.new(1, 0, 0, 20)
+OutlineTransLabel.Position = UDim2.new(0, 0, 0, 150)
+OutlineTransLabel.Parent = Frame
+
+local OutlineTransInput = Instance.new("TextBox")
+OutlineTransInput.Size = UDim2.new(1, 0, 0, 20)
+OutlineTransInput.Position = UDim2.new(0, 0, 0, 170)
+OutlineTransInput.Text = "0"
+OutlineTransInput.Parent = Frame
+
+-- Bunnyhop Toggle
+local BunnyhopToggle = Instance.new("TextButton")
+BunnyhopToggle.Text = "Bunnyhop: Off"
+BunnyhopToggle.Size = UDim2.new(1, 0, 0, 30)
+BunnyhopToggle.Position = UDim2.new(0, 0, 0, 190)
+BunnyhopToggle.Parent = Frame
+local bhEnabled = false
+
+BunnyhopToggle.MouseButton1Click:Connect(function()
+    bhEnabled = not bhEnabled
+    BunnyhopToggle.Text = "Bunnyhop: " .. (bhEnabled and "On" or "Off")
+end)
+
+-- Apply Button
+local ApplyButton = Instance.new("TextButton")
+ApplyButton.Text = "Apply"
+ApplyButton.Size = UDim2.new(1, 0, 0, 30)
+ApplyButton.Position = UDim2.new(0, 0, 0, 220)
+ApplyButton.Parent = Frame
+
+-- Chams Function
+local chamsSettings = {
+    FillColor = Color3.fromRGB(255, 0, 0),
+    OutlineColor = Color3.fromRGB(0, 255, 0),
+    FillTransparency = 0.5,
+    OutlineTransparency = 0
+}
+
+local function parseColor(text)
+    local r, g, b = text:match("(%d+),(%d+),(%d+)")
+    return Color3.fromRGB(tonumber(r) or 255, tonumber(g) or 0, tonumber(b) or 0)
+end
+
+local function addChams(char)
+    if char and char ~= LocalPlayer.Character then
+        local existing = char:FindFirstChildOfClass("Highlight")
+        if existing then existing:Destroy() end
+        local highlight = Instance.new("Highlight")
+        highlight.Adornee = char
+        highlight.FillColor = chamsSettings.FillColor
+        highlight.OutlineColor = chamsSettings.OutlineColor
+        highlight.FillTransparency = chamsSettings.FillTransparency
+        highlight.OutlineTransparency = chamsSettings.OutlineTransparency
+        highlight.Parent = char
+    end
+end
+
+local function updateAllChams()
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            addChams(player.Character)
+        end
+    end
+end
+
+ApplyButton.MouseButton1Click:Connect(function()
+    chamsSettings.FillColor = parseColor(FillColorInput.Text)
+    chamsSettings.OutlineColor = parseColor(OutlineColorInput.Text)
+    chamsSettings.FillTransparency = tonumber(FillTransInput.Text) or 0.5
+    chamsSettings.OutlineTransparency = tonumber(OutlineTransInput.Text) or 0
+    updateAllChams()
+end)
+
+-- Connect Events
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function(char)
+        addChams(char)
+        char:WaitForChild("Humanoid").Died:Connect(function()
+            -- Wait for respawn, but since CharacterAdded handles it, optional
+        end)
+    end)
+end)
+
+for _, player in ipairs(Players:GetPlayers()) do
+    if player ~= LocalPlayer then
+        player.CharacterAdded:Connect(function(char)
+            addChams(char)
+        end)
+        if player.Character then
+            addChams(player.Character)
+        end
+    end
+end
+
+-- Bunnyhop
+RunService.RenderStepped:Connect(function()
+    if bhEnabled and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        local humanoid = LocalPlayer.Character.Humanoid
+        if humanoid:GetState() == Enum.HumanoidStateType.Freefall and UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+            humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+        end
+    end
+end)
+
+-- Toggle GUI with key, e.g., Insert
+UserInputService.InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.Insert then
+        ScreenGui.Enabled = not ScreenGui.Enabled
+    end
+end)
+```
